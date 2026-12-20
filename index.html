@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>XBrowser Turbo — Báo Cáo Lượt Tải Trực Tiếp</title>
+  <style>
+    :root {
+      --bg: #07090f;
+      --card: rgba(19, 24, 36, 0.78);
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f3f6fc;
+      --muted: #93a1b8;
+      --accent: #fb3758;
+      --cyan: #38bdf8;
+      --green: #34d399;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 15% 0%, rgba(251,55,88,.18), transparent 42%),
+                  radial-gradient(circle at 85% 10%, rgba(56,189,248,.16), transparent 40%), var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 14px 48px;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; }
+    .top {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: 22px; letter-spacing: -0.3px; }
+    .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      padding: 9px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      text-decoration: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn.primary { background: linear-gradient(135deg, #fb3758, #e11d48); border-color: transparent; color: #fff; }
+    .btn:hover { filter: brightness(1.1); }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px; margin-bottom: 16px;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+      padding: 16px; backdrop-filter: blur(14px);
+    }
+    .k-label { font-size: 12px; color: var(--muted); }
+    .k-val { font-size: 28px; font-weight: 800; margin-top: 6px; letter-spacing: -0.5px; }
+    .k-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .c-accent { color: var(--accent); }
+    .c-cyan { color: var(--cyan); }
+    .c-green { color: var(--green); }
+    .section-title { font-size: 15px; font-weight: 700; margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; }
+    .bars { display: flex; flex-direction: column; gap: 10px; }
+    .bar-row { display: grid; grid-template-columns: 78px 1fr 56px; align-items: center; gap: 10px; font-size: 13px; }
+    .bar-track { height: 12px; border-radius: 999px; background: rgba(255,255,255,0.07); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #38bdf8, #fb3758); transition: width .5s ease; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: rgba(52,211,153,0.16); color: var(--green); margin-left: 6px;
+    }
+    .err { color: #fca5a5; font-size: 13px; padding: 10px 0; }
+    .foot { margin-top: 16px; color: var(--muted); font-size: 12px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>XBrowser Turbo — Báo Cáo Lượt Tải</h1>
+        <div class="sub" id="status">Đang tải dữ liệu trực tiếp từ GitHub Releases...</div>
+      </div>
+      <div class="actions">
+        <a class="btn primary" id="latestApkBtn" href="https://github.com/nguyenthanhmrt/XBrowser/releases/latest">⬇ Tải APK mới nhất</a>
+        <button class="btn" onclick="loadStats()">↻ Làm mới</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="k-label">Tổng lượt tải (2 kênh)</div>
+        <div class="k-val c-accent" id="kTotal">—</div>
+        <div class="k-sub" id="kTotalSub">Đang tổng hợp...</div>
+      </div>
+      <div class="card">
+        <div class="k-label">Phiên bản mới nhất</div>
+        <div class="k-val c-green" id="kLatest">—</div>
+        <div class="k-sub" id="kLatestSub">—</div>
+      </div>
+      <div class="card">
+        <div class="k-label">Kênh chính (XBrowser)</div>
+        <div class="k-val c-cyan" id="kMain">—</div>
+        <div class="k-sub">nguyenthanhmrt/XBrowser</div>
+      </div>
+      <div class="card">
+        <div class="k-label">Kênh phụ (Releases)</div>
+        <div class="k-val" id="kMirror">—</div>
+        <div class="k-sub">nguyenthanhmrt/XBrowser-Releases</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div class="section-title"><span>Biểu đồ lượt tải theo phiên bản</span><span class="k-sub" id="chartHint"></span></div>
+      <div class="bars" id="bars"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title"><span>Chi tiết từng bản phát hành</span></div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Phiên bản</th>
+              <th>Ngày đăng</th>
+              <th class="num">Kênh chính</th>
+              <th class="num">Kênh phụ</th>
+              <th class="num">Tổng</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="err" id="errBox"></div>
+    </div>
+
+    <div class="foot">Dữ liệu lấy trực tiếp từ GitHub API (không lưu mã nguồn ứng dụng). Tự cập nhật mỗi khi tải lại trang.</div>
+  </div>
+
+  <script>
+    const REPOS = [
+      { key: "main", slug: "nguyenthanhmrt/XBrowser" },
+      { key: "mirror", slug: "nguyenthanhmrt/XBrowser-Releases" }
+    ];
+    const fmt = (n) => Number(n || 0).toLocaleString("vi-VN");
+
+    async function loadStats() {
+      const status = document.getElementById("status");
+      const errBox = document.getElementById("errBox");
+      errBox.textContent = "";
+      status.textContent = "Đang lấy dữ liệu mới nhất từ GitHub...";
+      try {
+        const responses = await Promise.all(
+          REPOS.map(async (r) => {
+            const res = await fetch(`https://api.github.com/repos/${r.slug}/releases?per_page=100`, { cache: "no-store" });
+            if (!res.ok) throw new Error(`${r.slug}: HTTP ${res.status}`);
+            return { key: r.key, data: await res.json() };
+          })
+        );
+
+        const byTag = new Map();
+        let sumMain = 0, sumMirror = 0;
+        let latestTag = "", latestUrl = "";
+
+        for (const { key, data } of responses) {
+          for (let i = 0; i < data.length; i++) {
+            const rel = data[i];
+            const tag = rel.tag_name || "";
+            const dl = (rel.assets || []).reduce((acc, a) => acc + (a.download_count || 0), 0);
+            if (key === "main") {
+              sumMain += dl;
+              if (i === 0) {
+                latestTag = tag;
+                const apk = (rel.assets || []).find((a) => (a.name || "").endsWith(".apk"));
+                latestUrl = apk ? apk.browser_download_url : rel.html_url;
+              }
+            } else {
+              sumMirror += dl;
+            }
+            const cur = byTag.get(tag) || { tag, date: (rel.published_at || "").slice(0, 10), main: 0, mirror: 0, order: i };
+            cur[key] += dl;
+            if (!cur.date && rel.published_at) cur.date = rel.published_at.slice(0, 10);
+            byTag.set(tag, cur);
+          }
+        }
+
+        const rows = Array.from(byTag.values());
+        const grand = sumMain + sumMirror;
+        const latestRow = rows.find((r) => r.tag === latestTag);
+        const latestDl = latestRow ? (latestRow.main + latestRow.mirror) : 0;
+
+        document.getElementById("kTotal").textContent = fmt(grand);
+        document.getElementById("kTotalSub").textContent = `${rows.length} phiên bản đang mở`;
+        document.getElementById("kLatest").textContent = latestTag || "—";
+        document.getElementById("kLatestSub").textContent = `${fmt(latestDl)} lượt tải (${grand ? Math.round((latestDl / grand) * 100) : 0}%)`;
+        document.getElementById("kMain").textContent = fmt(sumMain);
+        document.getElementById("kMirror").textContent = fmt(sumMirror);
+        if (latestUrl) {
+          const btn = document.getElementById("latestApkBtn");
+          btn.href = latestUrl;
+          btn.textContent = `⬇ Tải ${latestTag}`;
+        }
+
+        const maxDl = Math.max(1, ...rows.map((r) => r.main + r.mirror));
+        const barsEl = document.getElementById("bars");
+        barsEl.innerHTML = "";
+        rows.forEach((r) => {
+          const tot = r.main + r.mirror;
+          const pct = Math.max(2, Math.round((tot / maxDl) * 100));
+          const row = document.createElement("div");
+          row.className = "bar-row";
+          const lbl = document.createElement("div");
+          lbl.textContent = r.tag;
+          const track = document.createElement("div");
+          track.className = "bar-track";
+          const fill = document.createElement("div");
+          fill.className = "bar-fill";
+          fill.style.width = pct + "%";
+          track.appendChild(fill);
+          const val = document.createElement("div");
+          val.className = "num";
+          val.textContent = fmt(tot);
+          row.append(lbl, track, val);
+          barsEl.appendChild(row);
+        });
+
+        const tbody = document.getElementById("tbody");
+        tbody.innerHTML = "";
+        rows.forEach((r) => {
+          const tot = r.main + r.mirror;
+          const tr = document.createElement("tr");
+          const tdTag = document.createElement("td");
+          tdTag.textContent = r.tag;
+          if (r.tag === latestTag) {
+            const b = document.createElement("span");
+            b.className = "badge";
+            b.textContent = "Mới nhất";
+            tdTag.appendChild(b);
+          }
+          const tdDate = document.createElement("td");
+          tdDate.textContent = r.date || "—";
+          const tdM = document.createElement("td");
+          tdM.className = "num";
+          tdM.textContent = fmt(r.main);
+          const tdR = document.createElement("td");
+          tdR.className = "num";
+          tdR.textContent = fmt(r.mirror);
+          const tdT = document.createElement("td");
+          tdT.className = "num";
+          tdT.style.fontWeight = "700";
+          tdT.textContent = fmt(tot);
+          tr.append(tdTag, tdDate, tdM, tdR, tdT);
+          tbody.appendChild(tr);
+        });
+
+        status.textContent = "Cập nhật lúc " + new Date().toLocaleTimeString("vi-VN");
+      } catch (e) {
+        status.textContent = "Không tải được dữ liệu (có thể chạm giới hạn GitHub API tạm thời).";
+        errBox.textContent = String(e);
+      }
+    }
+    loadStats();
+  </script>
+</body>
+</html>
